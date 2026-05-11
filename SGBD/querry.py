@@ -1,61 +1,115 @@
-
 from SGBD.conexion import conectar_db, cerrar_db
+import sqlite3
 
-#********** FUNCIONES DE CONSULTA A LA BASE DE DATOS **********
+#**** FUNCIONES DE CONSULTA A LA BASE DE DATOS ****
 
-#*****Función para agregar un nuevo producto a la base de datos*****
-def agregar_producto(id, nombre, cantidad, fecha_ingreso, provedor, categoria, precio_unitario, descripcion):
+def agregar_articulo(datos):
     conexion = conectar_db()
-    if conexion:
+    if not conexion:
+        return False
+    try:
         cursor = conexion.cursor()
-        cursor.execute("INSERT INTO productos (id_articulo, Nombre_articulo, cantidad,Fecha_ingreso, Provedor, Categoria, Precio_unitario, Descripcion) VALUES (null,?,?,?,?,?,?,?)", ( nombre, cantidad, fecha_ingreso, provedor, categoria, precio_unitario, descripcion))
+        cursor.execute("""
+            INSERT INTO articulos (id, nombre, cantidad, proveedor, precio) 
+            VALUES (?, ?, ?, ?, ?)
+        """, (
+            datos.get("ID"), 
+            datos.get("Nombre"), 
+            datos.get("Cantidad"),
+            datos.get("Proveedor"), 
+            datos.get("Precio")
+        ))
         conexion.commit()
+        return True
+    except Exception as e:
+        print(f"Error al agregar: {e}")
+        return False
+    finally:
         cerrar_db(conexion)
-#************************************************************************************************************************
 
-#*****Función para obtener todos los productos de la base de datos*****
-def obtener_productos():
+def listar_articulos():
     conexion = conectar_db()
-    if conexion:
+    if not conexion:
+        return []
+    try:
         cursor = conexion.cursor()
-        cursor.execute("SELECT * FROM productos")
-        productos = cursor.fetchall()
+        cursor.execute("SELECT * FROM articulos")
+        articulos = cursor.fetchall()
+        return articulos
+    except:
+        return []
+    finally:
         cerrar_db(conexion)
-        return productos
-#************************************************************************************************************************
 
-#*****Funcion para eliminar un producto de la base de datos por su ID*****
-def eliminar_producto(id):
+def eliminar_articulo(id):
     try:
         conexion = conectar_db()
         cursor = conexion.cursor()
-        cursor.execute("DELETE FROM productos WHERE id_articulo=?", (id,))
+        cursor.execute("DELETE FROM articulos WHERE id=?", (id,))
         conexion.commit()
-        filas_afectadas = cursor.rowcount  # Te dice si borró algo o no
+        filas_afectadas = cursor.rowcount
         return filas_afectadas > 0
     except Exception as e:
         print(f"Error al eliminar: {e}")
         return False
     finally:
         cerrar_db(conexion)
-#************************************************************************************************************************
 
-#*****Función para actualizar los datos de un producto en la base de datos por su ID*****
-def actualizar_producto(id, nombre, cantidad, fecha_ingreso, proveedor, categoria, precio_unitario, descripcion):
+def modificar_articulo(id, datos):
     try:
         conexion = conectar_db()
         cursor = conexion.cursor()
         cursor.execute("""
-            UPDATE productos
-            SET Nombre_articulo=?, cantidad=?, Fecha_ingreso=?, Proveedor=?, Categoria=?, Precio_unitario=?, Descripcion=?
-            WHERE id_articulo=?
-        """, (nombre, cantidad, fecha_ingreso, proveedor, categoria, precio_unitario, descripcion, id))
+            UPDATE articulos
+            SET nombre=?, cantidad=?, proveedor=?, precio=? WHERE id=?
+        """, (
+            datos.get("Nombre"), 
+            datos.get("Cantidad"),
+            datos.get("Proveedor"), 
+            datos.get("Precio"), 
+            id
+        ))
         conexion.commit()
-        filas_actualizadas = cursor.rowcount  # Te dice si actualizó algo o no
-        return filas_actualizadas > 0  # True si actualizó, False si no existe el ID
+        filas_actualizadas = cursor.rowcount
+        return filas_actualizadas > 0
     except Exception as e:
         print(f"Error al actualizar: {e}")
         return False
     finally:
-        cerrar_db(conexion)       
-#************************************************************************************************************************        
+        cerrar_db(conexion)
+
+def verificar_usuario(username, password):
+    conexion = conectar_db()
+    if not conexion:
+        return False
+    try:
+        cursor = conexion.cursor()
+        cursor.execute("SELECT id FROM usuarios WHERE username = ? AND password = ?", 
+                       (username, password))
+        resultado = cursor.fetchone()
+        return resultado is not None
+    except sqlite3.Error as e:
+        print(f"Error en login: {e}")
+        return False
+    finally:
+        conexion.close()
+
+def registrar_usuario(username, email, password):
+    conexion = conectar_db()
+    if not conexion:
+        return False
+    try:
+        cursor = conexion.cursor()
+        cursor.execute("SELECT id FROM usuarios WHERE username = ?", (username,))
+        if cursor.fetchone():
+            return False
+        
+        cursor.execute("INSERT INTO usuarios (username, correo, password) VALUES (?, ?, ?)", 
+                       (username, email, password))
+        conexion.commit()
+        return True
+    except sqlite3.Error as e:
+        print(f"Error en registro: {e}")
+        return False
+    finally:
+        conexion.close()
