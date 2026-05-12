@@ -48,7 +48,7 @@ class SistemaInventario:
 
         self.root.title("Sistema Inventario")
         self.root.geometry("1200x750")
-        self.root.resizable(False, False)
+        self.root.resizable(True, True)
         # COLOR FONDO
         self.root.configure(fg_color="#af8d8d")
 
@@ -595,7 +595,7 @@ class SistemaInventario:
             width=250,
             height=40,
             command=self.cmd_listar_articulos
-        ).pack(pady=15)
+        ).pack(pady=8)
 
     # ======================================================
     # VALIDAR ARTÍCULO
